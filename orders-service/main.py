@@ -1,67 +1,85 @@
-from fastapi import FastAPI, HTTPException, status
+﻿from fastapi import FastAPI, HTTPException, Depends
 from pydantic import BaseModel
-import httpx
+from sqlalchemy import create_engine, Column, Integer, String, Float
+from sqlalchemy.orm import declarative_base, sessionmaker, Session
 import os
+from dotenv import load_dotenv
+import httpx
+
+load_dotenv()
+
+DATABASE_URL = os.getenv(
+    "DATABASE_URL",
+    "postgresql+psycopg2://postgres:CoworkingPass2026!@coworking-orders-db.ct2ig8a2g3m9.us-east-2.rds.amazonaws.com:5432/orders_db"
+)
+ANALYTICS_SERVICE_URL = os.getenv("ANALYTICS_SERVICE_URL", "http://127.0.0.1:8003")
+
+engine = create_engine(DATABASE_URL)
+SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+Base = declarative_base()
+
+class Order(Base):
+    __tablename__ = "orders"
+    id = Column(Integer, primary_key=True, index=True)
+    user_email = Column(String, nullable=False)
+    space_id = Column(Integer, nullable=False)
+    total_price = Column(Float, nullable=False)
+    status = Column(String, default="confirmed")
+
+Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="Orders Service")
 
-CATALOG_SERVICE_URL = os.getenv("CATALOG_SERVICE_URL", "http://catalog-service:8001")
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
 
-ORDERS = []
-SPACE_AVAILABILITY = {}
-
-class SpaceEvent(BaseModel):
-    event: str
+class OrderCreate(BaseModel):
+    user_email: str
     space_id: int
-    name: str
-    available: bool
-    timestamp: str
+    total_price: float
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "service": "orders-service"}
-
-@app.post("/events/space-changed")
-def handle_space_changed(event: SpaceEvent):
-    SPACE_AVAILABILITY[event.space_id] = event.available
-    print(f"[Orders Event-Driven] Evento recibido: Espacio {event.space_id} disponible={event.available}")
-    return {"status": "event_processed", "space_id": event.space_id, "available": event.available}
+    return {"status": "ok", "service": "orders-service", "database": "postgresql_rds"}
 
 @app.post("/orders")
-async def create_order(space_id: int, user_email: str, hours: int):
-    # Validacion por evento recibido
-    if SPACE_AVAILABILITY.get(space_id) is False:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Space {space_id} is currently marked as unavailable via SpaceChanged event"
-        )
+def create_order(order_data: OrderCreate, db: Session = Depends(get_db)):
+    # 1. Guardar en PostgreSQL (AWS RDS)
+    new_order = Order(
+        user_email=order_data.user_email,
+        space_id=order_data.space_id,
+        total_price=order_data.total_price,
+        status="confirmed"
+    )
+    db.add(new_order)
+    db.commit()
+    db.refresh(new_order)
 
+    # 2. Emitir evento HTTP automático a Analytics (MongoDB Atlas)
     try:
-        async with httpx.AsyncClient(timeout=3.0) as client:
-            res = await client.get(f"{CATALOG_SERVICE_URL}/spaces/{space_id}")
-            if res.status_code == 404:
-                raise HTTPException(status_code=404, detail="Space not found")
-            res.raise_for_status()
-            space_data = res.json()
-    except httpx.RequestError:
-        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Catalog service is down")
+        with httpx.Client(timeout=3.0) as client:
+            client.post(
+                f"{ANALYTICS_SERVICE_URL}/events",
+                json={
+                    "event_type": "order_created",
+                    "space_id": new_order.space_id,
+                    "user_email": new_order.user_email,
+                    "metadata": {
+                        "order_id": new_order.id,
+                        "total_price": float(new_order.total_price),
+                        "status": new_order.status
+                    }
+                }
+            )
+    except Exception as e:
+        print(f"Alerta: No se pudo emitir el evento a Analytics: {e}")
 
-    try:
-        price_per_hour = space_data["price_per_hour"]
-    except KeyError:
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Contract mismatch")
-
-    order = {
-        "id": len(ORDERS) + 1,
-        "space_id": space_id,
-        "space_name": space_data["name"],
-        "user_email": user_email,
-        "hours": hours,
-        "total_price": price_per_hour * hours
-    }
-    ORDERS.append(order)
-    return order
+    return new_order
 
 @app.get("/orders")
-def list_orders():
-    return ORDERS
+def get_orders(db: Session = Depends(get_db)):
+    return db.query(Order).all()
