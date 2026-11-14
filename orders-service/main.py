@@ -3,8 +3,8 @@ import httpx
 from fastapi import FastAPI, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
-from pydantic import BaseModel, EmailStr
-from typing import List, Optional
+from pydantic import BaseModel
+from typing import Optional
 
 from database import engine, Base, get_db
 from models import OrderModel
@@ -13,13 +13,22 @@ from auth import (
     get_password_hash, verify_password, create_access_token,
     get_current_user, require_role
 )
+from middleware import (
+    rate_limit_middleware, rate_limiter,
+    call_catalog_with_breaker, catalog_circuit,
+    retry_with_backoff
+)
 
 # Crear tablas si no existen
 Base.metadata.create_all(bind=engine)
 
-app = FastAPI(title="Orders Service con JWT & RBAC")
+app = FastAPI(title="Orders Service con JWT, RBAC & Resiliencia")
+
+# Registrar middleware de Rate Limiting global
+app.middleware("http")(rate_limit_middleware)
 
 ANALYTICS_SERVICE_URL = os.getenv("ANALYTICS_SERVICE_URL", "http://analytics-service:8003")
+CATALOG_SERVICE_URL = os.getenv("CATALOG_SERVICE_URL", "http://catalog-service:8001")
 
 # Modelos Pydantic para Orders
 class OrderCreate(BaseModel):
@@ -69,7 +78,7 @@ def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depend
     access_token = create_access_token(data={"sub": user.email, "role": user.role})
     return {"access_token": access_token, "token_type": "bearer"}
 
-# --- RUTA PROTEGIDA POR AUTENTICACIÓN (USER BÁSICO) ---
+# --- RUTA PROTEGIDA CON RETRY WITH BACKOFF ---
 
 @app.post("/orders", response_model=OrderResponse, status_code=status.HTTP_201_CREATED)
 async def create_order(
@@ -87,7 +96,6 @@ async def create_order(
     db.commit()
     db.refresh(db_order)
 
-    # Propagación síncrona a Analytics con resiliencia
     event_payload = {
         "event_type": "order_created",
         "space_id": db_order.space_id,
@@ -99,15 +107,42 @@ async def create_order(
         }
     }
 
-    try:
+    async def send_analytics_event():
         async with httpx.AsyncClient(timeout=3.0) as client:
-            await client.post(f"{ANALYTICS_SERVICE_URL}/events", json=event_payload)
+            res = await client.post(f"{ANALYTICS_SERVICE_URL}/events", json=event_payload)
+            res.raise_for_status()
+            return res
+
+    try:
+        await retry_with_backoff(send_analytics_event, max_retries=3, base_delay=1.0)
     except Exception as e:
-        print(f"Alerta: No se pudo emitir el evento a Analytics: {e}")
+        print(f"Alerta tras reintentos: No se pudo emitir el evento a Analytics: {e}")
 
     return db_order
 
-# --- RUTA PROTEGIDA POR ROL RBAC (SOLO ADMIN O SUPERADMIN) ---
+# --- RUTA PROTEGIDA CON CIRCUIT BREAKER (LAB 11) ---
+
+@app.get("/catalog/spaces")
+async def get_catalog_spaces():
+    return await call_catalog_with_breaker(f"{CATALOG_SERVICE_URL}/spaces")
+
+@app.get("/resilience/status")
+def resilience_status():
+    return {
+        "circuit_breaker": {
+            "state": catalog_circuit.state,
+            "failure_count": catalog_circuit.failure_count,
+            "failure_threshold": catalog_circuit.failure_threshold,
+            "recovery_timeout": catalog_circuit.recovery_timeout
+        },
+        "rate_limiter": {
+            "max_requests": rate_limiter.max_requests,
+            "window_seconds": rate_limiter.window_seconds,
+            "tracked_ips": len(rate_limiter.requests)
+        }
+    }
+
+# --- RUTA PROTEGIDA POR ROL RBAC ---
 
 @app.get("/admin/dashboard")
 def admin_dashboard(current_user: UserModel = Depends(require_role("admin"))):
