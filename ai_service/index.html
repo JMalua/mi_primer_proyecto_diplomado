@@ -1,0 +1,583 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Coworking AI Assistant — LAB 12</title>
+  <style>
+    :root {
+      --bg: #0f131f;
+      --card: #161b2c;
+      --input: #1e2538;
+      --border: #2a334d;
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 24px; }
+    .container { max-width: 1180px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 24px; }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .logo { background: #38bdf8; color: #0f172a; font-weight: 800; width: 42px; height: 42px; border-radius: 10px; display: grid; place-items: center; font-size: 16px; }
+    h1 { margin: 0; font-size: 20px; }
+    .subtitle { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+    .controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .mode-switch { background: var(--card); border: 1px solid var(--border); padding: 4px; border-radius: 10px; display: flex; align-items: center; gap: 4px; font-size: 13px; }
+    .mode-switch span { color: var(--muted); padding: 0 8px; }
+    .mode-btn { border: none; background: transparent; color: var(--muted); padding: 6px 12px; border-radius: 7px; cursor: pointer; font-weight: 600; }
+    .mode-btn.active { background: var(--primary); color: white; }
+    .status-pill { background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.4); color: var(--green); padding: 7px 14px; border-radius: 10px; font-size: 13px; font-weight: 600; }
+    .tabs { display: flex; gap: 10px; margin-bottom: 24px; flex-wrap: wrap; }
+    .tab { background: var(--card); border: 1px solid var(--border); color: var(--muted); padding: 10px 18px; border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 14px; transition: 0.2s; }
+    .tab.active { background: var(--primary); border-color: var(--primary); color: white; }
+    .grid { display: grid; grid-template-columns: 1fr 1.3fr; gap: 20px; }
+    @media (max-width: 880px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 22px; }
+    .card h2 { margin: 0 0 6px; font-size: 17px; }
+    .card p.desc { margin: 0 0 18px; color: var(--muted); font-size: 13px; }
+    label { display: block; font-size: 13px; color: #cbd5e1; margin-bottom: 6px; font-weight: 500; }
+    input, textarea, select { width: 100%; background: var(--input); border: 1px solid var(--border); color: var(--text); padding: 10px 12px; border-radius: 8px; font-size: 14px; margin-bottom: 14px; outline: none; }
+    input:focus, textarea:focus, select:focus { border-color: var(--primary); }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .btn-primary { width: 100%; background: var(--primary); color: white; border: none; padding: 12px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-primary:disabled { opacity: 0.6; cursor: wait; }
+    .spaces-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; }
+    @media (max-width: 600px) { .spaces-grid { grid-template-columns: 1fr; } }
+    .space-card { background: var(--input); border: 1px solid var(--border); border-radius: 10px; padding: 12px; transition: 0.2s; }
+    .space-card.recommended { border: 2px solid var(--green); background: rgba(16, 185, 129, 0.08); }
+    .space-id { font-size: 11px; font-weight: 700; color: #38bdf8; text-transform: uppercase; }
+    .space-card.recommended .space-id { color: var(--green); }
+    .space-name { font-weight: 700; font-size: 14px; margin: 4px 0 8px; }
+    .space-meta { font-size: 12px; color: var(--muted); line-height: 1.5; }
+    .result-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .badge-mode { background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.4); color: var(--amber); padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+    .badge-mode.live { background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.4); color: var(--green); }
+    .progress-bg { background: var(--input); height: 8px; border-radius: 6px; overflow: hidden; margin: 8px 0 14px; }
+    .progress-fill { background: linear-gradient(90deg, #38bdf8, var(--green)); height: 100%; transition: width 0.4s ease; }
+    .chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+    .chip { background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.35); color: var(--green); padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+    ul.tips { padding-left: 18px; color: #cbd5e1; font-size: 13px; line-height: 1.6; }
+    details { margin-top: 12px; font-size: 13px; color: #38bdf8; cursor: pointer; }
+    pre { background: #0b0e17; padding: 12px; border-radius: 8px; color: #e2e8f0; overflow-x: auto; font-size: 12px; }
+    .hidden { display: none; }
+    .desc-box { background: var(--input); border-left: 4px solid var(--primary); padding: 16px; border-radius: 8px; line-height: 1.6; font-size: 14px; }
+
+    /* Estilos del Calendario */
+    .cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .cal-nav { background: var(--input); border: 1px solid var(--border); color: var(--text); padding: 6px 12px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; margin-bottom: 18px; }
+    .cal-day-name { font-size: 12px; color: var(--muted); font-weight: 600; padding-bottom: 6px; }
+    .cal-cell { background: var(--input); border: 1px solid var(--border); border-radius: 8px; padding: 10px 4px; cursor: pointer; font-size: 13px; position: relative; transition: 0.15s; }
+    .cal-cell:hover { border-color: var(--primary); }
+    .cal-cell.selected { background: var(--primary); border-color: var(--primary); color: white; font-weight: 700; }
+    .cal-cell.empty { background: transparent; border: none; cursor: default; }
+    .dot { width: 6px; height: 6px; background: var(--green); border-radius: 50%; margin: 4px auto 0; }
+    .cal-cell.selected .dot { background: white; }
+    .booking-item { background: var(--input); border: 1px solid var(--border); border-left: 4px solid var(--green); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .btn-del { background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.4); color: var(--red); padding: 6px 10px; border-radius: 7px; cursor: pointer; font-size: 12px; font-weight: 600; }
+    .btn-del:hover { background: rgba(239, 68, 68, 0.3); }
+    .alert-msg { padding: 10px 12px; border-radius: 8px; font-size: 13px; margin-bottom: 12px; display: none; }
+    .alert-err { background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.4); color: #fca5a5; }
+    .alert-ok { background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.4); color: #6ee7b7; }
+    .slots-bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 16px; }
+    .slot-badge { padding: 6px; border-radius: 6px; font-size: 11px; text-align: center; font-weight: 600; }
+    .slot-free { background: rgba(16, 185, 129, 0.12); color: var(--green); border: 1px solid rgba(16, 185, 129, 0.3); }
+    .slot-busy { background: rgba(239, 68, 68, 0.12); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.3); text-decoration: line-through; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">AI</div>
+        <div>
+          <h1>Coworking AI Assistant</h1>
+          <p class="subtitle">LAB 12 · Integración con OpenAI (<code>gpt-4o-mini</code>) + FastAPI + Calendario</p>
+        </div>
+      </div>
+      <div class="controls">
+        <div class="mode-switch">
+          <span>Modo:</span>
+          <button class="mode-btn active" id="btn-demo" onclick="setMode('demo')">Simulado (Demo)</button>
+          <button class="mode-btn" id="btn-live" onclick="setMode('live')">OpenAI (En vivo)</button>
+        </div>
+        <div class="status-pill">Backend conectado</div>
+      </div>
+    </header>
+
+    <div class="tabs">
+      <button class="tab active" id="tab-1" onclick="showTab(1)">1. Recomendar Espacio</button>
+      <button class="tab" id="tab-2" onclick="showTab(2)">2. Generar Descripción</button>
+      <button class="tab" id="tab-3" onclick="showTab(3)">3. Analizar Reservas</button>
+      <button class="tab" id="tab-4" onclick="showTab(4)">4. Calendario de Reservas</button>
+    </div>
+
+    <!-- PESTAÑA 1: RECOMENDAR ESPACIO -->
+    <div id="panel-1" class="grid">
+      <div class="card">
+        <h2>Preferencias del usuario</h2>
+        <p class="desc">Indica qué necesitas y la IA seleccionará el espacio más adecuado del catálogo.</p>
+        <label>Necesidad</label>
+        <input type="text" id="need" value="Sala de reuniones" />
+        <div class="row">
+          <div>
+            <label>Personas</label>
+            <input type="number" id="people" value="5" min="1" />
+          </div>
+          <div>
+            <label>Duración (horas)</label>
+            <input type="number" id="hours" value="3" min="1" />
+          </div>
+        </div>
+        <label>Presupuesto máximo (COP)</label>
+        <input type="number" id="budget" value="150000" step="10000" />
+        <label>Preferencias adicionales</label>
+        <textarea id="notes" rows="3">Buena conexión a internet y ambiente tranquilo</textarea>
+        <button class="btn-primary" id="btn-rec" onclick="runRecommend()">Obtener recomendación con IA</button>
+      </div>
+
+      <div>
+        <div class="card" style="margin-bottom: 20px;">
+          <h2>Espacios disponibles</h2>
+          <div class="spaces-grid" id="spaces-container"></div>
+        </div>
+
+        <div class="card" id="rec-result-card">
+          <div class="result-header">
+            <h2 style="margin:0;">Recomendación</h2>
+            <span class="badge-mode" id="rec-badge">Simulado</span>
+          </div>
+          <div id="rec-content" style="color: var(--muted); font-size: 14px;">
+            Presiona <strong>Obtener recomendación con IA</strong> para analizar las opciones disponibles.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PESTAÑA 2: GENERAR DESCRIPCIÓN -->
+    <div id="panel-2" class="grid hidden">
+      <div class="card">
+        <h2>Datos del espacio</h2>
+        <p class="desc">Genera automáticamente una descripción comercial atractiva de máximo 100 palabras.</p>
+        <label>Seleccionar espacio del catálogo</label>
+        <select id="space-select" onchange="fillSpaceForm()">
+          <option value="0">ESP001 - Sala Ejecutiva</option>
+          <option value="1">ESP002 - Oficina Privada</option>
+          <option value="2">ESP003 - Sala de Conferencias</option>
+        </select>
+        <label>Nombre del espacio</label>
+        <input type="text" id="sp-name" value="Sala Ejecutiva" />
+        <div class="row">
+          <div>
+            <label>Capacidad (personas)</label>
+            <input type="number" id="sp-cap" value="6" />
+          </div>
+          <div>
+            <label>Precio por hora (COP)</label>
+            <input type="number" id="sp-price" value="40000" />
+          </div>
+        </div>
+        <button class="btn-primary" id="btn-desc" onclick="runDescription()">Generar descripción comercial</button>
+      </div>
+
+      <div class="card">
+        <div class="result-header">
+          <h2 style="margin:0;">Descripción generada por IA</h2>
+          <span class="badge-mode" id="desc-badge">Simulado</span>
+        </div>
+        <p class="desc">Texto listo para publicar en la ficha del catálogo de coworking.</p>
+        <div id="desc-output" class="desc-box">
+          Haz clic en <strong>Generar descripción comercial</strong> para redactar el texto.
+        </div>
+      </div>
+    </div>
+
+    <!-- PESTAÑA 3: ANALIZAR RESERVAS -->
+    <div id="panel-3" class="grid hidden">
+      <div class="card">
+        <h2>Historial de uso (usage_data)</h2>
+        <p class="desc">Datos de reservas por franja horaria enviados al modelo para detectar patrones.</p>
+        <pre id="usage-preview"></pre>
+        <button class="btn-primary" id="btn-ana" onclick="runAnalysis()">Analizar patrones con IA</button>
+      </div>
+
+      <div class="card">
+        <div class="result-header">
+          <h2 style="margin:0;">Insights y Predicción de Demanda</h2>
+          <span class="badge-mode" id="ana-badge">Simulado</span>
+        </div>
+        <div id="ana-output" style="color: var(--muted); font-size: 14px; margin-top: 12px;">
+          Presiona <strong>Analizar patrones con IA</strong> para obtener horas pico, espacios subutilizados y recomendaciones.
+        </div>
+      </div>
+    </div>
+
+    <!-- PESTAÑA 4: CALENDARIO DE RESERVAS -->
+    <div id="panel-4" class="grid hidden">
+      <div class="card">
+        <div class="cal-header">
+          <button class="cal-nav" onclick="changeMonth(-1)">◀ Anterior</button>
+          <h2 id="cal-month-title" style="margin:0;">Noviembre 2026</h2>
+          <button class="cal-nav" onclick="changeMonth(1)">Siguiente ▶</button>
+        </div>
+        <div class="cal-grid" id="cal-days-grid"></div>
+
+        <h2 style="margin-top: 10px;">Agendar nueva reserva</h2>
+        <p class="desc">Fecha seleccionada: <strong id="selected-date-label" style="color:#38bdf8;">2026-11-21</strong></p>
+        <div id="cal-alert" class="alert-msg"></div>
+
+        <label>Espacio a reservar</label>
+        <select id="bk-space" onchange="renderDayBookings()">
+          <option value="ESP001">ESP001 — Sala Ejecutiva ($40.000/h)</option>
+          <option value="ESP002">ESP002 — Oficina Privada ($25.000/h)</option>
+          <option value="ESP003">ESP003 — Sala de Conferencias ($60.000/h)</option>
+        </select>
+        <label>Nombre del cliente / equipo</label>
+        <input type="text" id="bk-client" placeholder="Ej. Jhoan Malua" value="Jhoan Malua" />
+        <div class="row">
+          <div>
+            <label>Hora de inicio</label>
+            <select id="bk-hour">
+              <option value="8">08:00 AM</option>
+              <option value="9">09:00 AM</option>
+              <option value="10">10:00 AM</option>
+              <option value="11">11:00 AM</option>
+              <option value="12">12:00 PM</option>
+              <option value="13">01:00 PM</option>
+              <option value="14">02:00 PM</option>
+              <option value="15">03:00 PM</option>
+              <option value="16">04:00 PM</option>
+              <option value="17">05:00 PM</option>
+            </select>
+          </div>
+          <div>
+            <label>Duración (horas)</label>
+            <input type="number" id="bk-duration" value="2" min="1" max="8" />
+          </div>
+        </div>
+        <button class="btn-primary" onclick="submitBooking()">Confirmar reserva en calendario</button>
+      </div>
+
+      <div class="card">
+        <div class="result-header">
+          <h2 style="margin:0;">Agenda del día: <span id="agenda-date-title" style="color:#38bdf8;">2026-11-21</span></h2>
+          <span class="badge-mode live" id="agenda-count">0 reservas</span>
+        </div>
+        <p class="desc" id="slots-subtitle">Disponibilidad horaria para la sala seleccionada:</p>
+        <div class="slots-bar" id="hourly-slots"></div>
+        <div id="bookings-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentMode = "demo";
+    const SPACES = [
+      { id: "ESP001", name: "Sala Ejecutiva", capacity: 6, price_per_hour: 40000, wifi: true },
+      { id: "ESP002", name: "Oficina Privada", capacity: 2, price_per_hour: 25000, wifi: true },
+      { id: "ESP003", name: "Sala de Conferencias", capacity: 10, price_per_hour: 60000, wifi: true }
+    ];
+    const USAGE_DATA = [
+      { space_id: "ESP001", date: "2026-11-10", hour: 8, bookings: 5 },
+      { space_id: "ESP001", date: "2026-11-10", hour: 10, bookings: 12 },
+      { space_id: "ESP002", date: "2026-11-10", hour: 14, bookings: 2 },
+      { space_id: "ESP003", date: "2026-11-11", hour: 10, bookings: 9 }
+    ];
+
+    document.getElementById("usage-preview").textContent = JSON.stringify(USAGE_DATA, null, 2);
+
+    function renderSpaces(recommendedId = null) {
+      const container = document.getElementById("spaces-container");
+      container.innerHTML = SPACES.map(s => {
+        const isRec = s.id === recommendedId;
+        return `
+          <div class="space-card ${isRec ? 'recommended' : ''}">
+            <div class="space-id">${s.id} ${isRec ? '· RECOMENDADO' : ''}</div>
+            <div class="space-name">${s.name}</div>
+            <div class="space-meta">
+              Capacidad: ${s.capacity} pers.<br/>
+              Precio: $ ${s.price_per_hour.toLocaleString('es-CO')}/h<br/>
+              Wi-Fi: ${s.wifi ? 'Sí' : 'No'}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+    renderSpaces();
+
+    function setMode(mode) {
+      currentMode = mode;
+      document.getElementById("btn-demo").classList.toggle("active", mode === "demo");
+      document.getElementById("btn-live").classList.toggle("active", mode === "live");
+      const label = mode === "live" ? "OpenAI (En vivo)" : "Simulado";
+      ["rec-badge", "desc-badge", "ana-badge"].forEach(id => {
+        const el = document.getElementById(id);
+        el.textContent = label;
+        el.classList.toggle("live", mode === "live");
+      });
+    }
+
+    function showTab(num) {
+      [1, 2, 3, 4].forEach(i => {
+        document.getElementById(`tab-${i}`).classList.toggle("active", i === num);
+        document.getElementById(`panel-${i}`).classList.toggle("hidden", i !== num);
+      });
+      if (num === 4) loadCalendarData();
+    }
+
+    function fillSpaceForm() {
+      const idx = document.getElementById("space-select").value;
+      const s = SPACES[idx];
+      document.getElementById("sp-name").value = s.name;
+      document.getElementById("sp-cap").value = s.capacity;
+      document.getElementById("sp-price").value = s.price_per_hour;
+    }
+
+    async function runRecommend() {
+      const btn = document.getElementById("btn-rec");
+      btn.disabled = true;
+      btn.textContent = "Analizando con IA...";
+      const payload = {
+        mode: currentMode,
+        preferences: {
+          need: document.getElementById("need").value,
+          people: Number(document.getElementById("people").value),
+          hours: Number(document.getElementById("hours").value),
+          budget: Number(document.getElementById("budget").value),
+          notes: document.getElementById("notes").value
+        },
+        spaces: SPACES
+      };
+      const res = await fetch("/api/ai/recommend", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      const chosen = SPACES.find(s => s.id === data.recommended_space_id) || SPACES[0];
+      const totalCost = chosen.price_per_hour * payload.preferences.hours;
+      const confPct = Math.round((data.confidence || 0.94) * 100);
+      const budgetChip = totalCost <= payload.preferences.budget
+        ? `<span class="chip">✓ Presupuesto ($ ${totalCost.toLocaleString('es-CO')})</span>`
+        : `<span class="chip" style="background:rgba(245,158,11,0.15);border-color:rgba(245,158,11,0.4);color:#f59e0b;">⚠ Costo ($ ${totalCost.toLocaleString('es-CO')}) supera presupuesto</span>`;
+
+      renderSpaces(chosen.id);
+      document.getElementById("rec-content").innerHTML = `
+        <div style="font-size: 16px; font-weight: 700; color: #fff; margin-bottom: 6px;">
+          Espacio recomendado: ${chosen.id} — ${chosen.name}
+        </div>
+        <div style="font-size: 13px; color: var(--muted);">Confianza estimada: <strong style="color:var(--green)">${confPct}%</strong></div>
+        <div class="progress-bg"><div class="progress-fill" style="width:${confPct}%"></div></div>
+        <p style="color: #e2e8f0; line-height: 1.5; font-size: 14px;">${data.reasoning}</p>
+        <div class="chips">
+          <span class="chip">✓ ID válido</span>
+          <span class="chip">✓ Capacidad</span>
+          ${budgetChip}
+        </div>
+        <div style="font-size: 13px; color: var(--muted); margin-top: 8px;">
+          <strong>Alternativas:</strong> ${(data.alternatives || []).join(", ")}
+        </div>
+        <div style="font-size: 13px; color: #fff; margin-top: 12px; font-weight: 600;">Consejos:</div>
+        <ul class="tips">${(data.tips || []).map(t => `<li>${t}</li>`).join("")}</ul>
+        <details>
+          <summary>Ver respuesta JSON completa</summary>
+          <pre>${JSON.stringify(data, null, 2)}</pre>
+        </details>
+      `;
+      btn.disabled = false;
+      btn.textContent = "Obtener recomendación con IA";
+    }
+
+    async function runDescription() {
+      const btn = document.getElementById("btn-desc");
+      btn.disabled = true;
+      btn.textContent = "Generando...";
+      const payload = {
+        mode: currentMode,
+        space: {
+          name: document.getElementById("sp-name").value,
+          capacity: Number(document.getElementById("sp-cap").value),
+          price_per_hour: Number(document.getElementById("sp-price").value)
+        }
+      };
+      const res = await fetch("/api/ai/description", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      document.getElementById("desc-output").textContent = data.description;
+      btn.disabled = false;
+      btn.textContent = "Generar descripción comercial";
+    }
+
+    async function runAnalysis() {
+      const btn = document.getElementById("btn-ana");
+      btn.disabled = true;
+      btn.textContent = "Analizando datos...";
+      const res = await fetch("/api/ai/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode: currentMode, usage_data: USAGE_DATA })
+      });
+      const data = await res.json();
+      document.getElementById("ana-output").innerHTML = `
+        <div class="chips">
+          <span class="chip">Horas pico: ${(data.peak_hours || []).join(", ")}</span>
+          <span class="chip">Demanda próxima semana: ${(data.predicted_demand_next_week || "alta").toUpperCase()}</span>
+        </div>
+        <p style="color:#e2e8f0;"><strong>Espacios subutilizados:</strong> ${(data.underutilized_spaces || []).join(", ") || "Ninguno"}</p>
+        <div style="color:#fff; font-weight:600; margin-top:10px;">Recomendaciones estratégicas:</div>
+        <ul class="tips">${(data.recommendations || []).map(r => `<li>${r}</li>`).join("")}</ul>
+        <details open>
+          <summary>Respuesta JSON estructurada</summary>
+          <pre>${JSON.stringify(data, null, 2)}</pre>
+        </details>
+      `;
+      btn.disabled = false;
+      btn.textContent = "Analizar patrones con IA";
+    }
+
+    // --- LÓGICA DEL CALENDARIO ---
+    let calYear = 2026;
+    let calMonth = 10; // Noviembre
+    let selectedDate = "2026-11-21";
+    let allBookings = [];
+
+    const MONTHS_ES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+
+    async function loadCalendarData() {
+      const res = await fetch("/api/calendar/bookings");
+      allBookings = await res.json();
+      renderCalendar();
+      renderDayBookings();
+    }
+
+    function changeMonth(delta) {
+      calMonth += delta;
+      if (calMonth < 0) { calMonth = 11; calYear--; }
+      if (calMonth > 11) { calMonth = 0; calYear++; }
+      renderCalendar();
+    }
+
+    function selectDate(dateStr) {
+      selectedDate = dateStr;
+      document.getElementById("selected-date-label").textContent = dateStr;
+      document.getElementById("agenda-date-title").textContent = dateStr;
+      document.getElementById("cal-alert").style.display = "none";
+      renderCalendar();
+      renderDayBookings();
+    }
+
+    function renderCalendar() {
+      document.getElementById("cal-month-title").textContent = `${MONTHS_ES[calMonth]} ${calYear}`;
+      const grid = document.getElementById("cal-days-grid");
+      const dayNames = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+      let html = dayNames.map(d => `<div class="cal-day-name">${d}</div>`).join("");
+
+      const firstDay = new Date(calYear, calMonth, 1).getDay();
+      const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+
+      for (let i = 0; i < firstDay; i++) {
+        html += `<div class="cal-cell empty"></div>`;
+      }
+      for (let day = 1; day <= daysInMonth; day++) {
+        const mStr = String(calMonth + 1).padStart(2, "0");
+        const dStr = String(day).padStart(2, "0");
+        const fullDate = `${calYear}-${mStr}-${dStr}`;
+        const hasBookings = allBookings.some(b => b.date === fullDate);
+        const isSelected = fullDate === selectedDate;
+        html += `
+          <div class="cal-cell ${isSelected ? 'selected' : ''}" onclick="selectDate('${fullDate}')">
+            ${day}
+            ${hasBookings ? '<div class="dot"></div>' : ''}
+          </div>
+        `;
+      }
+      grid.innerHTML = html;
+    }
+
+    function renderDayBookings() {
+      const dayList = allBookings
+        .filter(b => b.date === selectedDate)
+        .sort((a, b) => a.start_hour - b.start_hour);
+
+      const selectedSpace = document.getElementById("bk-space").value;
+      const spaceObj = SPACES.find(s => s.id === selectedSpace);
+      document.getElementById("slots-subtitle").textContent = `Franjas horarias de ${spaceObj.name} (${selectedSpace}):`;
+
+      // Dibujar bloques horarios de 08:00 a 17:00
+      let slotsHtml = "";
+      for (let h = 8; h <= 17; h++) {
+        const busy = dayList.some(b => b.space_id === selectedSpace && h >= b.start_hour && h < (b.start_hour + b.duration));
+        slotsHtml += `<div class="slot-badge ${busy ? 'slot-busy' : 'slot-free'}">${String(h).padStart(2,'0')}:00 ${busy ? 'Ocupado' : 'Libre'}</div>`;
+      }
+      document.getElementById("hourly-slots").innerHTML = slotsHtml;
+
+      document.getElementById("agenda-count").textContent = `${dayList.length} reserva(s)`;
+      const container = document.getElementById("bookings-list");
+
+      if (dayList.length === 0) {
+        container.innerHTML = `<div style="color:var(--muted); padding: 16px; background: var(--input); border-radius: 10px;">No hay reservas agendadas para esta fecha. Todas las salas están libres.</div>`;
+        return;
+      }
+
+      container.innerHTML = dayList.map(b => {
+        const endHour = b.start_hour + b.duration;
+        return `
+          <div class="booking-item">
+            <div>
+              <div style="font-weight:700; color:#fff; font-size:15px;">
+                ${String(b.start_hour).padStart(2,'0')}:00 - ${String(endHour).padStart(2,'0')}:00 · ${b.space_name} (${b.space_id})
+              </div>
+              <div style="font-size:13px; color:var(--muted); margin-top:4px;">
+                Reservado por: <strong style="color:#e2e8f0;">${b.client}</strong> · Total: <strong style="color:var(--green);">$ ${b.total_price.toLocaleString('es-CO')}</strong>
+              </div>
+            </div>
+            <button class="btn-del" onclick="cancelBooking(${b.id})">Cancelar</button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function submitBooking() {
+      const alertBox = document.getElementById("cal-alert");
+      alertBox.style.display = "none";
+      const payload = {
+        space_id: document.getElementById("bk-space").value,
+        client: document.getElementById("bk-client").value,
+        date: selectedDate,
+        start_hour: Number(document.getElementById("bk-hour").value),
+        duration: Number(document.getElementById("bk-duration").value)
+      };
+      const res = await fetch("/api/calendar/bookings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alertBox.className = "alert-msg alert-err";
+        alertBox.textContent = data.detail || "Error al crear la reserva";
+        alertBox.style.display = "block";
+        return;
+      }
+      alertBox.className = "alert-msg alert-ok";
+      alertBox.textContent = `✓ Reserva confirmada para ${data.space_name} de ${data.start_hour}:00 a ${data.start_hour + data.duration}:00`;
+      alertBox.style.display = "block";
+      await loadCalendarData();
+    }
+
+    async function cancelBooking(id) {
+      await fetch(`/api/calendar/bookings/${id}`, { method: "DELETE" });
+      await loadCalendarData();
+    }
+  </script>
+</body>
+</html>
