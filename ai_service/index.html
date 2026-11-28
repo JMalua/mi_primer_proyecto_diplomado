@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Coworking AI Assistant — LAB 12</title>
+  <title>Coworking AI Assistant — LAB 13 & 14</title>
   <style>
     :root {
       --bg: #0f131f;
@@ -17,24 +17,22 @@
       --green: #10b981;
       --amber: #f59e0b;
       --red: #ef4444;
+      --sky: #38bdf8;
     }
     * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 24px; }
     .container { max-width: 1180px; margin: 0 auto; }
     header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 24px; }
     .brand { display: flex; align-items: center; gap: 14px; }
-    .logo { background: #38bdf8; color: #0f172a; font-weight: 800; width: 42px; height: 42px; border-radius: 10px; display: grid; place-items: center; font-size: 16px; }
+    .logo { background: var(--sky); color: #0f172a; font-weight: 800; width: 42px; height: 42px; border-radius: 10px; display: grid; place-items: center; font-size: 16px; }
     h1 { margin: 0; font-size: 20px; }
     .subtitle { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
-    .controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-    .mode-switch { background: var(--card); border: 1px solid var(--border); padding: 4px; border-radius: 10px; display: flex; align-items: center; gap: 4px; font-size: 13px; }
-    .mode-switch span { color: var(--muted); padding: 0 8px; }
-    .mode-btn { border: none; background: transparent; color: var(--muted); padding: 6px 12px; border-radius: 7px; cursor: pointer; font-weight: 600; }
-    .mode-btn.active { background: var(--primary); color: white; }
-    .status-pill { background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.4); color: var(--green); padding: 7px 14px; border-radius: 10px; font-size: 13px; font-weight: 600; }
+    .controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .status-pill { background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.4); color: var(--green); padding: 7px 14px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; }
     .tabs { display: flex; gap: 10px; margin-bottom: 24px; flex-wrap: wrap; }
-    .tab { background: var(--card); border: 1px solid var(--border); color: var(--muted); padding: 10px 18px; border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 14px; transition: 0.2s; }
+    .tab { background: var(--card); border: 1px solid var(--border); color: var(--muted); padding: 10px 16px; border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 14px; transition: 0.2s; }
     .tab.active { background: var(--primary); border-color: var(--primary); color: white; }
+    .tab.azure-tab.active { background: #0284c7; border-color: #0284c7; }
     .grid { display: grid; grid-template-columns: 1fr 1.3fr; gap: 20px; }
     @media (max-width: 880px) { .grid { grid-template-columns: 1fr; } }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 22px; }
@@ -46,29 +44,35 @@
     .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .btn-primary { width: 100%; background: var(--primary); color: white; border: none; padding: 12px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; transition: 0.2s; }
     .btn-primary:hover { background: var(--primary-hover); }
+    .btn-azure { background: #0284c7; }
+    .btn-azure:hover { background: #0369a1; }
     .btn-primary:disabled { opacity: 0.6; cursor: wait; }
     .spaces-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; }
     @media (max-width: 600px) { .spaces-grid { grid-template-columns: 1fr; } }
     .space-card { background: var(--input); border: 1px solid var(--border); border-radius: 10px; padding: 12px; transition: 0.2s; }
     .space-card.recommended { border: 2px solid var(--green); background: rgba(16, 185, 129, 0.08); }
-    .space-id { font-size: 11px; font-weight: 700; color: #38bdf8; text-transform: uppercase; }
+    .space-id { font-size: 11px; font-weight: 700; color: var(--sky); text-transform: uppercase; }
     .space-card.recommended .space-id { color: var(--green); }
     .space-name { font-weight: 700; font-size: 14px; margin: 4px 0 8px; }
     .space-meta { font-size: 12px; color: var(--muted); line-height: 1.5; }
-    .result-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .result-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; flex-wrap: wrap; }
     .badge-mode { background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.4); color: var(--amber); padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; }
     .badge-mode.live { background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.4); color: var(--green); }
-    .progress-bg { background: var(--input); height: 8px; border-radius: 6px; overflow: hidden; margin: 8px 0 14px; }
-    .progress-fill { background: linear-gradient(90deg, #38bdf8, var(--green)); height: 100%; transition: width 0.4s ease; }
+    .badge-mode.neg { background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5; }
+    .badge-mode.azure { background: rgba(56, 189, 248, 0.15); border-color: rgba(56, 189, 248, 0.4); color: var(--sky); }
+    .progress-bg { background: var(--input); height: 8px; border-radius: 6px; overflow: hidden; margin: 6px 0 12px; }
+    .progress-fill { background: linear-gradient(90deg, var(--sky), var(--green)); height: 100%; transition: width 0.4s ease; }
     .chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
     .chip { background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.35); color: var(--green); padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+    .chip-sky { background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.35); color: var(--sky); }
     ul.tips { padding-left: 18px; color: #cbd5e1; font-size: 13px; line-height: 1.6; }
-    details { margin-top: 12px; font-size: 13px; color: #38bdf8; cursor: pointer; }
+    details { margin-top: 12px; font-size: 13px; color: var(--sky); cursor: pointer; }
     pre { background: #0b0e17; padding: 12px; border-radius: 8px; color: #e2e8f0; overflow-x: auto; font-size: 12px; }
     .hidden { display: none; }
     .desc-box { background: var(--input); border-left: 4px solid var(--primary); padding: 16px; border-radius: 8px; line-height: 1.6; font-size: 14px; }
+    .aspect-row { background: var(--input); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
 
-    /* Estilos del Calendario */
+    /* Calendario */
     .cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
     .cal-nav { background: var(--input); border: 1px solid var(--border); color: var(--text); padding: 6px 12px; border-radius: 8px; cursor: pointer; font-weight: 600; }
     .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; margin-bottom: 18px; }
@@ -81,7 +85,6 @@
     .cal-cell.selected .dot { background: white; }
     .booking-item { background: var(--input); border: 1px solid var(--border); border-left: 4px solid var(--green); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
     .btn-del { background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.4); color: var(--red); padding: 6px 10px; border-radius: 7px; cursor: pointer; font-size: 12px; font-weight: 600; }
-    .btn-del:hover { background: rgba(239, 68, 68, 0.3); }
     .alert-msg { padding: 10px 12px; border-radius: 8px; font-size: 13px; margin-bottom: 12px; display: none; }
     .alert-err { background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.4); color: #fca5a5; }
     .alert-ok { background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.4); color: #6ee7b7; }
@@ -98,31 +101,60 @@
         <div class="logo">AI</div>
         <div>
           <h1>Coworking AI Assistant</h1>
-          <p class="subtitle">LAB 12 · Integración con OpenAI (<code>gpt-4o-mini</code>) + FastAPI + Calendario</p>
+          <p class="subtitle">LAB 12, 13 & 14 · OpenAI (<code>gpt-4o-mini</code>) + Azure AI Language + FastAPI</p>
         </div>
       </div>
       <div class="controls">
-        <div class="mode-switch">
-          <span>Modo:</span>
-          <button class="mode-btn active" id="btn-demo" onclick="setMode('demo')">Simulado (Demo)</button>
-          <button class="mode-btn" id="btn-live" onclick="setMode('live')">OpenAI (En vivo)</button>
-        </div>
-        <div class="status-pill">Backend conectado</div>
+        <a href="/docs" target="_blank" style="color:var(--sky); font-size:13px; text-decoration:none; font-weight:600; padding:7px 12px; background:var(--card); border:1px solid var(--border); border-radius:10px;">Swagger /docs</a>
+        <div class="status-pill" id="health-pill" onclick="checkHealth()" title="Clic para verificar GET /health">● /health: healthy</div>
       </div>
     </header>
 
     <div class="tabs">
-      <button class="tab active" id="tab-1" onclick="showTab(1)">1. Recomendar Espacio</button>
-      <button class="tab" id="tab-2" onclick="showTab(2)">2. Generar Descripción</button>
-      <button class="tab" id="tab-3" onclick="showTab(3)">3. Analizar Reservas</button>
-      <button class="tab" id="tab-4" onclick="showTab(4)">4. Calendario de Reservas</button>
+      <button class="tab azure-tab active" id="tab-0" onclick="showTab(0)">1. Sentimientos (Azure AI)</button>
+      <button class="tab" id="tab-1" onclick="showTab(1)">2. Recomendar Espacio</button>
+      <button class="tab" id="tab-2" onclick="showTab(2)">3. Generar Descripción</button>
+      <button class="tab" id="tab-3" onclick="showTab(3)">4. Analizar Reservas</button>
+      <button class="tab" id="tab-4" onclick="showTab(4)">5. Calendario de Reservas</button>
+    </div>
+
+    <!-- PESTAÑA 0: AZURE AI LANGUAGE (LAB 13 & LAB 14) -->
+    <div id="panel-0" class="grid">
+      <div class="card">
+        <h2>Análisis de Comentarios (Azure AI Language)</h2>
+        <p class="desc">Envía la reseña de un usuario a <code>POST /ai/analyze-feedback</code> para detectar sentimiento, aspectos, frases clave e idioma.</p>
+        <label>Espacio evaluado</label>
+        <select id="fb-space">
+          <option value="ESP001">ESP001 — Sala Ejecutiva</option>
+          <option value="ESP002">ESP002 — Oficina Privada</option>
+          <option value="ESP003">ESP003 — Sala de Conferencias</option>
+        </select>
+        <label>Comentario del usuario</label>
+        <textarea id="fb-text" rows="5">El espacio de coworking es excelente. La conexión a internet es muy rápida, pero las sillas son incómodas y la atención del personal es demasiado lenta.</textarea>
+        <div style="display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap;">
+          <button type="button" class="cal-nav" style="font-size:12px;" onclick="setSampleFeedback('mixto')">Ejemplo Mixto</button>
+          <button type="button" class="cal-nav" style="font-size:12px;" onclick="setSampleFeedback('positivo')">Ejemplo Positivo</button>
+          <button type="button" class="cal-nav" style="font-size:12px;" onclick="setSampleFeedback('negativo')">Ejemplo Negativo</button>
+        </div>
+        <button class="btn-primary btn-azure" id="btn-fb" onclick="runFeedback()">Analizar sentimiento con Azure AI</button>
+      </div>
+
+      <div class="card">
+        <div class="result-header">
+          <h2 style="margin:0;">Resultado del Análisis NLP</h2>
+          <span class="badge-mode azure" id="fb-lang-badge">Azure Cognitive Services</span>
+        </div>
+        <div id="fb-output" style="color: var(--muted); font-size: 14px; margin-top: 10px;">
+          Presiona <strong>Analizar sentimiento con Azure AI</strong> para evaluar el comentario.
+        </div>
+      </div>
     </div>
 
     <!-- PESTAÑA 1: RECOMENDAR ESPACIO -->
-    <div id="panel-1" class="grid">
+    <div id="panel-1" class="grid hidden">
       <div class="card">
         <h2>Preferencias del usuario</h2>
-        <p class="desc">Indica qué necesitas y la IA seleccionará el espacio más adecuado del catálogo.</p>
+        <p class="desc">Indica qué necesitas y OpenAI (<code>POST /ai/recommend</code>) seleccionará el espacio más adecuado.</p>
         <label>Necesidad</label>
         <input type="text" id="need" value="Sala de reuniones" />
         <div class="row">
@@ -151,7 +183,7 @@
         <div class="card" id="rec-result-card">
           <div class="result-header">
             <h2 style="margin:0;">Recomendación</h2>
-            <span class="badge-mode" id="rec-badge">Simulado</span>
+            <span class="badge-mode live">OpenAI gpt-4o-mini</span>
           </div>
           <div id="rec-content" style="color: var(--muted); font-size: 14px;">
             Presiona <strong>Obtener recomendación con IA</strong> para analizar las opciones disponibles.
@@ -164,7 +196,7 @@
     <div id="panel-2" class="grid hidden">
       <div class="card">
         <h2>Datos del espacio</h2>
-        <p class="desc">Genera automáticamente una descripción comercial atractiva de máximo 100 palabras.</p>
+        <p class="desc">Genera automáticamente una descripción comercial mediante <code>POST /ai/generate-description</code>.</p>
         <label>Seleccionar espacio del catálogo</label>
         <select id="space-select" onchange="fillSpaceForm()">
           <option value="0">ESP001 - Sala Ejecutiva</option>
@@ -189,7 +221,7 @@
       <div class="card">
         <div class="result-header">
           <h2 style="margin:0;">Descripción generada por IA</h2>
-          <span class="badge-mode" id="desc-badge">Simulado</span>
+          <span class="badge-mode live">OpenAI gpt-4o-mini</span>
         </div>
         <p class="desc">Texto listo para publicar en la ficha del catálogo de coworking.</p>
         <div id="desc-output" class="desc-box">
@@ -210,7 +242,7 @@
       <div class="card">
         <div class="result-header">
           <h2 style="margin:0;">Insights y Predicción de Demanda</h2>
-          <span class="badge-mode" id="ana-badge">Simulado</span>
+          <span class="badge-mode live">Analítica IA</span>
         </div>
         <div id="ana-output" style="color: var(--muted); font-size: 14px; margin-top: 12px;">
           Presiona <strong>Analizar patrones con IA</strong> para obtener horas pico, espacios subutilizados y recomendaciones.
@@ -229,7 +261,7 @@
         <div class="cal-grid" id="cal-days-grid"></div>
 
         <h2 style="margin-top: 10px;">Agendar nueva reserva</h2>
-        <p class="desc">Fecha seleccionada: <strong id="selected-date-label" style="color:#38bdf8;">2026-11-21</strong></p>
+        <p class="desc">Fecha seleccionada: <strong id="selected-date-label" style="color:var(--sky);">2026-11-28</strong></p>
         <div id="cal-alert" class="alert-msg"></div>
 
         <label>Espacio a reservar</label>
@@ -239,7 +271,7 @@
           <option value="ESP003">ESP003 — Sala de Conferencias ($60.000/h)</option>
         </select>
         <label>Nombre del cliente / equipo</label>
-        <input type="text" id="bk-client" placeholder="Ej. Jhoan Malua" value="Jhoan Malua" />
+        <input type="text" id="bk-client" value="Jhoan Malua" />
         <div class="row">
           <div>
             <label>Hora de inicio</label>
@@ -266,7 +298,7 @@
 
       <div class="card">
         <div class="result-header">
-          <h2 style="margin:0;">Agenda del día: <span id="agenda-date-title" style="color:#38bdf8;">2026-11-21</span></h2>
+          <h2 style="margin:0;">Agenda del día: <span id="agenda-date-title" style="color:var(--sky);">2026-11-28</span></h2>
           <span class="badge-mode live" id="agenda-count">0 reservas</span>
         </div>
         <p class="desc" id="slots-subtitle">Disponibilidad horaria para la sala seleccionada:</p>
@@ -277,20 +309,117 @@
   </div>
 
   <script>
-    let currentMode = "demo";
     const SPACES = [
       { id: "ESP001", name: "Sala Ejecutiva", capacity: 6, price_per_hour: 40000, wifi: true },
       { id: "ESP002", name: "Oficina Privada", capacity: 2, price_per_hour: 25000, wifi: true },
       { id: "ESP003", name: "Sala de Conferencias", capacity: 10, price_per_hour: 60000, wifi: true }
     ];
     const USAGE_DATA = [
-      { space_id: "ESP001", date: "2026-11-10", hour: 8, bookings: 5 },
-      { space_id: "ESP001", date: "2026-11-10", hour: 10, bookings: 12 },
-      { space_id: "ESP002", date: "2026-11-10", hour: 14, bookings: 2 },
-      { space_id: "ESP003", date: "2026-11-11", hour: 10, bookings: 9 }
+      { space_id: "ESP001", date: "2026-11-25", hour: 8, bookings: 5 },
+      { space_id: "ESP001", date: "2026-11-25", hour: 10, bookings: 12 },
+      { space_id: "ESP002", date: "2026-11-26", hour: 14, bookings: 2 },
+      { space_id: "ESP003", date: "2026-11-27", hour: 10, bookings: 9 }
     ];
 
     document.getElementById("usage-preview").textContent = JSON.stringify(USAGE_DATA, null, 2);
+
+    async function checkHealth() {
+      const pill = document.getElementById("health-pill");
+      try {
+        const res = await fetch("/health");
+        const data = await res.json();
+        pill.textContent = `● /health: ${data.status} (v${data.version})`;
+      } catch {
+        pill.textContent = "● /health: offline";
+      }
+    }
+    checkHealth();
+
+    function setSampleFeedback(type) {
+      const box = document.getElementById("fb-text");
+      if (type === "mixto") {
+        box.value = "El espacio de coworking es excelente. La conexión a internet es muy rápida, pero las sillas son incómodas y la atención del personal es demasiado lenta.";
+      } else if (type === "positivo") {
+        box.value = "Excelente espacio de trabajo en Mocoa, conexión a internet súper rápida, sillas muy cómodas y atención amable.";
+      } else {
+        box.value = "Mala experiencia, mucho ruido en la sala, internet lento y la atención al cliente fue pésima.";
+      }
+    }
+
+    async function runFeedback() {
+      const btn = document.getElementById("btn-fb");
+      btn.disabled = true;
+      btn.textContent = "Analizando con Azure AI...";
+      const payload = {
+        text: document.getElementById("fb-text").value,
+        space_id: document.getElementById("fb-space").value
+      };
+      const res = await fetch("/ai/analyze-feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const json = await res.json();
+      const analysis = json.analysis;
+      const sent = analysis.sentiment;
+      const scores = sent.confidence;
+
+      const labelMap = {
+        positive: ["Positivo", "live"],
+        negative: ["Negativo", "neg"],
+        mixed: ["Mixto (Positivo + Negativo)", ""],
+        neutral: ["Neutral", "azure"]
+      };
+      const [sentLabel, badgeClass] = labelMap[sent.sentiment] || [sent.sentiment, "azure"];
+      document.getElementById("fb-lang-badge").textContent = `Idioma: ${analysis.language}`;
+
+      const posPct = Math.round(scores.positive * 100);
+      const neuPct = Math.round(scores.neutral * 100);
+      const negPct = Math.round(scores.negative * 100);
+
+      const aspectsHtml = (sent.aspects && sent.aspects.length > 0)
+        ? sent.aspects.map(a => `
+            <div class="aspect-row">
+              <div>
+                <strong style="color:#fff; text-transform:capitalize;">${a.aspect}</strong>
+                <div style="font-size:12px; color:var(--muted);">Evaluación: ${(a.assessments || []).join(", ")}</div>
+              </div>
+              <span class="badge-mode ${a.sentiment === 'positive' ? 'live' : 'neg'}">${a.sentiment}</span>
+            </div>
+          `).join("")
+        : `<div style="color:var(--muted); font-size:13px;">No se detectaron aspectos específicos en este comentario.</div>`;
+
+      document.getElementById("fb-output").innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+          <span style="color:#fff; font-weight:700; font-size:15px;">Sentimiento general:</span>
+          <span class="badge-mode ${badgeClass}" style="font-size:13px;">${sentLabel}</span>
+        </div>
+
+        <div style="font-size:13px; color:#cbd5e1;">Positivo: <strong>${posPct}%</strong></div>
+        <div class="progress-bg"><div class="progress-fill" style="width:${posPct}%; background:var(--green);"></div></div>
+
+        <div style="font-size:13px; color:#cbd5e1;">Neutral: <strong>${neuPct}%</strong></div>
+        <div class="progress-bg"><div class="progress-fill" style="width:${neuPct}%; background:var(--sky);"></div></div>
+
+        <div style="font-size:13px; color:#cbd5e1;">Negativo: <strong>${negPct}%</strong></div>
+        <div class="progress-bg"><div class="progress-fill" style="width:${negPct}%; background:var(--red);"></div></div>
+
+        <div style="color:#fff; font-weight:600; margin:14px 0 8px;">Aspectos identificados (Opinion Mining):</div>
+        ${aspectsHtml}
+
+        <div style="color:#fff; font-weight:600; margin:14px 0 6px;">Frases clave extraídas:</div>
+        <div class="chips">
+          ${(analysis.key_phrases || []).map(p => `<span class="chip chip-sky">${p}</span>`).join("")}
+        </div>
+
+        <details>
+          <summary>Ver respuesta JSON completa (POST /ai/analyze-feedback)</summary>
+          <pre>${JSON.stringify(json, null, 2)}</pre>
+        </details>
+      `;
+      btn.disabled = false;
+      btn.textContent = "Analizar sentimiento con Azure AI";
+    }
 
     function renderSpaces(recommendedId = null) {
       const container = document.getElementById("spaces-container");
@@ -311,20 +440,8 @@
     }
     renderSpaces();
 
-    function setMode(mode) {
-      currentMode = mode;
-      document.getElementById("btn-demo").classList.toggle("active", mode === "demo");
-      document.getElementById("btn-live").classList.toggle("active", mode === "live");
-      const label = mode === "live" ? "OpenAI (En vivo)" : "Simulado";
-      ["rec-badge", "desc-badge", "ana-badge"].forEach(id => {
-        const el = document.getElementById(id);
-        el.textContent = label;
-        el.classList.toggle("live", mode === "live");
-      });
-    }
-
     function showTab(num) {
-      [1, 2, 3, 4].forEach(i => {
+      [0, 1, 2, 3, 4].forEach(i => {
         document.getElementById(`tab-${i}`).classList.toggle("active", i === num);
         document.getElementById(`panel-${i}`).classList.toggle("hidden", i !== num);
       });
@@ -343,27 +460,24 @@
       const btn = document.getElementById("btn-rec");
       btn.disabled = true;
       btn.textContent = "Analizando con IA...";
-      const payload = {
-        mode: currentMode,
-        preferences: {
-          need: document.getElementById("need").value,
-          people: Number(document.getElementById("people").value),
-          hours: Number(document.getElementById("hours").value),
-          budget: Number(document.getElementById("budget").value),
-          notes: document.getElementById("notes").value
-        },
-        spaces: SPACES
+      const prefs = {
+        need: document.getElementById("need").value,
+        people: Number(document.getElementById("people").value),
+        hours: Number(document.getElementById("hours").value),
+        budget: Number(document.getElementById("budget").value),
+        notes: document.getElementById("notes").value
       };
-      const res = await fetch("/api/ai/recommend", {
+      const res = await fetch("/ai/recommend", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
+        body: JSON.stringify({ user_preferences: prefs, available_spaces: SPACES })
       });
-      const data = await res.json();
+      const json = await res.json();
+      const data = json.recommendation;
       const chosen = SPACES.find(s => s.id === data.recommended_space_id) || SPACES[0];
-      const totalCost = chosen.price_per_hour * payload.preferences.hours;
+      const totalCost = chosen.price_per_hour * prefs.hours;
       const confPct = Math.round((data.confidence || 0.94) * 100);
-      const budgetChip = totalCost <= payload.preferences.budget
+      const budgetChip = totalCost <= prefs.budget
         ? `<span class="chip">✓ Presupuesto ($ ${totalCost.toLocaleString('es-CO')})</span>`
         : `<span class="chip" style="background:rgba(245,158,11,0.15);border-color:rgba(245,158,11,0.4);color:#f59e0b;">⚠ Costo ($ ${totalCost.toLocaleString('es-CO')}) supera presupuesto</span>`;
 
@@ -387,7 +501,7 @@
         <ul class="tips">${(data.tips || []).map(t => `<li>${t}</li>`).join("")}</ul>
         <details>
           <summary>Ver respuesta JSON completa</summary>
-          <pre>${JSON.stringify(data, null, 2)}</pre>
+          <pre>${JSON.stringify(json, null, 2)}</pre>
         </details>
       `;
       btn.disabled = false;
@@ -399,14 +513,11 @@
       btn.disabled = true;
       btn.textContent = "Generando...";
       const payload = {
-        mode: currentMode,
-        space: {
-          name: document.getElementById("sp-name").value,
-          capacity: Number(document.getElementById("sp-cap").value),
-          price_per_hour: Number(document.getElementById("sp-price").value)
-        }
+        name: document.getElementById("sp-name").value,
+        capacity: Number(document.getElementById("sp-cap").value),
+        price_per_hour: Number(document.getElementById("sp-price").value)
       };
-      const res = await fetch("/api/ai/description", {
+      const res = await fetch("/ai/generate-description", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
@@ -421,10 +532,10 @@
       const btn = document.getElementById("btn-ana");
       btn.disabled = true;
       btn.textContent = "Analizando datos...";
-      const res = await fetch("/api/ai/analyze", {
+      const res = await fetch("/ai/analyze-bookings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode: currentMode, usage_data: USAGE_DATA })
+        body: JSON.stringify({ usage_data: USAGE_DATA })
       });
       const data = await res.json();
       document.getElementById("ana-output").innerHTML = `
@@ -444,12 +555,11 @@
       btn.textContent = "Analizar patrones con IA";
     }
 
-    // --- LÓGICA DEL CALENDARIO ---
+    // --- CALENDARIO ---
     let calYear = 2026;
-    let calMonth = 10; // Noviembre
-    let selectedDate = "2026-11-21";
+    let calMonth = 10;
+    let selectedDate = "2026-11-28";
     let allBookings = [];
-
     const MONTHS_ES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 
     async function loadCalendarData() {
@@ -480,70 +590,44 @@
       const grid = document.getElementById("cal-days-grid");
       const dayNames = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
       let html = dayNames.map(d => `<div class="cal-day-name">${d}</div>`).join("");
-
       const firstDay = new Date(calYear, calMonth, 1).getDay();
       const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
-
-      for (let i = 0; i < firstDay; i++) {
-        html += `<div class="cal-cell empty"></div>`;
-      }
+      for (let i = 0; i < firstDay; i++) html += `<div class="cal-cell empty"></div>`;
       for (let day = 1; day <= daysInMonth; day++) {
-        const mStr = String(calMonth + 1).padStart(2, "0");
-        const dStr = String(day).padStart(2, "0");
-        const fullDate = `${calYear}-${mStr}-${dStr}`;
+        const fullDate = `${calYear}-${String(calMonth + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
         const hasBookings = allBookings.some(b => b.date === fullDate);
         const isSelected = fullDate === selectedDate;
-        html += `
-          <div class="cal-cell ${isSelected ? 'selected' : ''}" onclick="selectDate('${fullDate}')">
-            ${day}
-            ${hasBookings ? '<div class="dot"></div>' : ''}
-          </div>
-        `;
+        html += `<div class="cal-cell ${isSelected ? 'selected' : ''}" onclick="selectDate('${fullDate}')">${day}${hasBookings ? '<div class="dot"></div>' : ''}</div>`;
       }
       grid.innerHTML = html;
     }
 
     function renderDayBookings() {
-      const dayList = allBookings
-        .filter(b => b.date === selectedDate)
-        .sort((a, b) => a.start_hour - b.start_hour);
-
+      const dayList = allBookings.filter(b => b.date === selectedDate).sort((a, b) => a.start_hour - b.start_hour);
       const selectedSpace = document.getElementById("bk-space").value;
       const spaceObj = SPACES.find(s => s.id === selectedSpace);
       document.getElementById("slots-subtitle").textContent = `Franjas horarias de ${spaceObj.name} (${selectedSpace}):`;
-
-      // Dibujar bloques horarios de 08:00 a 17:00
       let slotsHtml = "";
       for (let h = 8; h <= 17; h++) {
         const busy = dayList.some(b => b.space_id === selectedSpace && h >= b.start_hour && h < (b.start_hour + b.duration));
         slotsHtml += `<div class="slot-badge ${busy ? 'slot-busy' : 'slot-free'}">${String(h).padStart(2,'0')}:00 ${busy ? 'Ocupado' : 'Libre'}</div>`;
       }
       document.getElementById("hourly-slots").innerHTML = slotsHtml;
-
       document.getElementById("agenda-count").textContent = `${dayList.length} reserva(s)`;
       const container = document.getElementById("bookings-list");
-
       if (dayList.length === 0) {
         container.innerHTML = `<div style="color:var(--muted); padding: 16px; background: var(--input); border-radius: 10px;">No hay reservas agendadas para esta fecha. Todas las salas están libres.</div>`;
         return;
       }
-
-      container.innerHTML = dayList.map(b => {
-        const endHour = b.start_hour + b.duration;
-        return `
-          <div class="booking-item">
-            <div>
-              <div style="font-weight:700; color:#fff; font-size:15px;">
-                ${String(b.start_hour).padStart(2,'0')}:00 - ${String(endHour).padStart(2,'0')}:00 · ${b.space_name} (${b.space_id})
-              </div>
-              <div style="font-size:13px; color:var(--muted); margin-top:4px;">
-                Reservado por: <strong style="color:#e2e8f0;">${b.client}</strong> · Total: <strong style="color:var(--green);">$ ${b.total_price.toLocaleString('es-CO')}</strong>
-              </div>
-            </div>
-            <button class="btn-del" onclick="cancelBooking(${b.id})">Cancelar</button>
+      container.innerHTML = dayList.map(b => `
+        <div class="booking-item">
+          <div>
+            <div style="font-weight:700; color:#fff; font-size:15px;">${String(b.start_hour).padStart(2,'0')}:00 - ${String(b.start_hour + b.duration).padStart(2,'0')}:00 · ${b.space_name} (${b.space_id})</div>
+            <div style="font-size:13px; color:var(--muted); margin-top:4px;">Reservado por: <strong style="color:#e2e8f0;">${b.client}</strong> · Total: <strong style="color:var(--green);">$ ${b.total_price.toLocaleString('es-CO')}</strong></div>
           </div>
-        `;
-      }).join("");
+          <button class="btn-del" onclick="cancelBooking(${b.id})">Cancelar</button>
+        </div>
+      `).join("");
     }
 
     async function submitBooking() {

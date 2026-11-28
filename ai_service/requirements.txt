@@ -1,0 +1,8 @@
+﻿fastapi
+uvicorn[standard]
+pydantic
+httpx
+openai
+azure-ai-textanalytics==5.4.0
+azure-core
+python-dotenv
